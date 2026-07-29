@@ -72,7 +72,10 @@ class Program(db.Model):
             "icon": self.icon,
             "color": self.color,
             "metrics": self.metrics or [],
+            # Return all field name variants so frontend components can use any
             "image": self.cloudinary_url,
+            "photo_url": self.cloudinary_url,
+            "cloudinary_url": self.cloudinary_url,
             "display_order": self.display_order,
             "is_published": self.is_published,
             "created_at": self.created_at.isoformat(),
