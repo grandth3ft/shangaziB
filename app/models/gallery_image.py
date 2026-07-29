@@ -58,7 +58,10 @@ class GalleryImage(db.Model):
             "id": self.id,
             "title": self.title,
             "category": self.category,
+            # Both keys returned so frontend components can use either
+            "cloudinary_url": self.cloudinary_url,
             "url": self.cloudinary_url,
+            "cloudinary_public_id": self.cloudinary_public_id,
             "display_order": self.display_order,
             "created_at": self.created_at.isoformat(),
             "updated_at": self.updated_at.isoformat(),
