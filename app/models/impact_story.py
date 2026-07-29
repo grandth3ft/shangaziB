@@ -53,7 +53,10 @@ class ImpactStory(db.Model):
             "name": self.name,
             "role": self.role,
             "quote": self.quote,
+            # Return both keys — frontend components use different names
+            "photo_url": self.cloudinary_url,
             "image": self.cloudinary_url,
+            "cloudinary_url": self.cloudinary_url,
             "display_order": self.display_order,
             "is_published": self.is_published,
             "created_at": self.created_at.isoformat(),
