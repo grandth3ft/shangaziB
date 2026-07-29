@@ -229,4 +229,3 @@ Ensure HTTPS is enabled (required for Daraja callbacks).
 | `INITIAL_ADMIN_EMAIL` | Seed | Super admin email |
 | `INITIAL_ADMIN_PASSWORD` | Seed | Super admin password |
 # shangazi-backend
-# shangaziB

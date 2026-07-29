@@ -52,12 +52,24 @@ def create_app(config_name: str | None = None) -> Flask:
     migrate.init_app(app, db)
     limiter.init_app(app)
 
+    # Build allowed origins list — support comma-separated FRONTEND_URL values
+    # and strip trailing slashes so "https://shangazi.onrender.com/"
+    # and "https://shangazi.onrender.com" both work.
+    raw_origins = app.config.get("FRONTEND_URL", "http://localhost:5173")
+    allowed_origins = [
+        o.strip().rstrip("/")
+        for o in raw_origins.split(",")
+        if o.strip()
+    ]
+    logger.info(f"CORS allowed origins: {allowed_origins}")
+
     cors.init_app(app, resources={
         r"/api/*": {
-            "origins": [app.config["FRONTEND_URL"]],
-            "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+            "origins": allowed_origins,
+            "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             "allow_headers": ["Content-Type", "Authorization"],
             "supports_credentials": True,
+            "max_age": 86400,
         }
     })
 
@@ -87,7 +99,35 @@ def create_app(config_name: str | None = None) -> Flask:
     # ── Health Check Endpoint ─────────────────────────────────────────────
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "service": "Shangazi Foundation API"}, 200
+        # Also verify DB is reachable
+        try:
+            db.session.execute(db.text("SELECT 1"))
+            db_status = "connected"
+        except Exception as e:
+            db_status = f"error: {e}"
+        return {
+            "status": "ok",
+            "service": "Shangazi Foundation API",
+            "env": env,
+            "db": db_status,
+        }, 200
+
+    @app.get("/api/debug/config")
+    def debug_config():
+        """
+        Non-secret config dump — useful for diagnosing Render deployment issues.
+        NEVER exposes secrets or credentials.
+        """
+        return {
+            "flask_env": app.config.get("FLASK_ENV"),
+            "frontend_url": app.config.get("FRONTEND_URL"),
+            "db_uri_set": bool(app.config.get("SQLALCHEMY_DATABASE_URI")),
+            "jwt_key_set": bool(app.config.get("JWT_SECRET_KEY")),
+            "daraja_env": app.config.get("DARAJA_ENV"),
+            "daraja_consumer_key_set": bool(app.config.get("DARAJA_CONSUMER_KEY")),
+            "daraja_callback_url": app.config.get("DARAJA_CALLBACK_URL"),
+            "cloudinary_set": bool(app.config.get("CLOUDINARY_CLOUD_NAME")),
+        }, 200
 
     # ── Register CLI Commands ─────────────────────────────────────────────
     _register_cli_commands(app)
